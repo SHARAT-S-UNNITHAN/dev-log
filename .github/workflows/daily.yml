@@ -1,0 +1,37 @@
+name: Daily log entry
+
+on:
+  schedule:
+    - cron: "23 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-log
+  cancel-in-progress: false
+
+jobs:
+  add-entry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Add today's entry
+        run: python scripts/daily_entry.py
+      - name: Commit and push
+        run: |
+          git config user.name "Sharat S Unnithan"
+          git config user.email "149094607+SHARAT-S-UNNITHAN@users.noreply.github.com"
+          git add entries
+          if git diff --cached --quiet; then
+            echo "Nothing new to commit"
+            exit 0
+          fi
+          DAY=$(TZ=Asia/Kolkata date +%Y-%m-%d)
+          git commit -m "log: note for $DAY"
+          git push
